@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DisasterAI — Emergency Command &amp; Geospatial Assessment Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main dashboard content</a>
+
+  <!-- Section 1: Command Header -->
+  <header class="cmd-header" role="banner">
+    <div class="brand">
+      <span class="status-dot" aria-hidden="true"></span>
+      <div>
+        <h1>DisasterAI Command Center</h1>
+        <p class="subtitle">Multi-Agent Computer Vision &amp; WGS84 Geospatial Triage</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="system-health-badge" class="badge badge-ok" aria-live="polite">SYSTEM ONLINE</span>
+      <span id="active-assessment-id" class="mono-tag">No Active Run</span>
+    </div>
+  </header>
+
+  <main id="main-content" class="dashboard-grid">
+    <!-- Section 2: Imagery & Telemetry Ingestion -->
+    <section class="card span-4" aria-labelledby="sec-ingest">
+      <h2 id="sec-ingest">1. Imagery &amp; Telemetry Ingestion</h2>
+      <form id="assessment-form" novalidate>
+        <div class="form-group">
+          <label for="post_image">Post-Disaster Image (Required)</label>
+          <input type="file" id="post_image" name="post_image" accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" required />
+        </div>
+        <div class="form-group">
+          <label for="pre_image">Pre-Disaster Baseline Image (Optional)</label>
+          <input type="file" id="pre_image" name="pre_image" accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="center_lat">Center Latitude</label>
+            <input type="number" id="center_lat" name="center_lat" step="0.0001" value="13.0827" />
+          </div>
+          <div class="form-group">
+            <label for="center_lon">Center Longitude</label>
+            <input type="number" id="center_lon" name="center_lon" step="0.0001" value="80.2707" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="gsd_meters">Ground Sample Distance (m/px)</label>
+          <input type="number" id="gsd_meters" name="gsd_meters" step="0.05" value="0.50" />
+        </div>
+        <div class="btn-row">
+          <button type="submit" id="run-btn" class="btn btn-primary">Run Multi-Agent Assessment</button>
+          <button type="button" id="demo-btn" class="btn btn-secondary">Load Synthetic Demo</button>
+        </div>
+        <p id="form-feedback" class="feedback" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- Section 3: Multi-Agent Pipeline Telemetry -->
+    <section class="card span-8" aria-labelledby="sec-agents">
+      <h2 id="sec-agents">2. Multi-Agent Pipeline Execution</h2>
+      <ol class="agent-pipeline" id="agent-pipeline-list">
+        <li class="agent-step" data-agent="Agent-1-Detection"><strong>Agent 1</strong><span>Detection &amp; Flood Seg</span><em>IDLE</em></li>
+        <li class="agent-step" data-agent="Agent-2-Damage"><strong>Agent 2</strong><span>Change &amp; Damage Grade</span><em>IDLE</em></li>
+        <li class="agent-step" data-agent="Agent-3-Georeferencing"><strong>Agent 3</strong><span>WGS84 Georeferencing</span><em>IDLE</em></li>
+        <li class="agent-step" data-agent="Agent-4-SpatialRisk"><strong>Agent 4</strong><span>Facility &amp; Route Risk</span><em>IDLE</em></li>
+        <li class="agent-step" data-agent="Agent-5-Response"><strong>Agent 5</strong><span>Response Prioritization</span><em>IDLE</em></li>
+      </ol>
+
+      <!-- Section 4: Executive KPI Summary -->
+      <div class="kpi-grid" aria-label="Executive Situational Metrics">
+        <div class="kpi-box">
+          <span class="kpi-label">Overall Severity</span>
+          <strong id="kpi-severity" class="kpi-val">—</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Flood Coverage</span>
+          <strong id="kpi-flood" class="kpi-val">0.0%</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Critical / High Zones</span>
+          <strong id="kpi-critical" class="kpi-val">0</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Est. Pop. Exposed</span>
+          <strong id="kpi-pop" class="kpi-val">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Interactive WGS84 Geospatial Map -->
+    <section class="card span-8" aria-labelledby="sec-map">
+      <div class="card-header-inline">
+        <h2 id="sec-map">3. WGS84 Tactical Map &amp; Infrastructure Layers</h2>
+        <span id="geo-accuracy-tag" class="mono-tag">Accuracy: —</span>
+      </div>
+      <div id="tactical-map" role="region" aria-label="Geospatial disaster impact map"></div>
+    </section>
+
+    <!-- Section 6: Damage & Priority Distribution Chart -->
+    <section class="card span-4" aria-labelledby="sec-charts">
+      <h2 id="sec-charts">4. Damage &amp; Risk Breakdown</h2>
+      <canvas id="damage-chart" width="360" height="220" aria-label="Bar chart of asset damage grades"></canvas>
+      <div id="corridor-status-panel" class="status-panel">
+        <p><strong>Evacuation Corridor:</strong> <span id="road-status">—</span></p>
+        <p><strong>Nearest Shelter:</strong> <span id="nearest-shelter">—</span></p>
+      </div>
+    </section>
+
+    <!-- Section 7: Prioritized Response Dispatch Table -->
+    <section class="card span-8" aria-labelledby="sec-dispatch">
+      <div class="card-header-inline">
+        <h2 id="sec-dispatch">5. Prioritized Emergency Response Plan</h2>
+        <!-- Section 8: Export Controls -->
+        <div class="export-controls">
+          <button type="button" id="export-csv-btn" class="btn btn-outline" disabled>Export CSV</button>
+          <button type="button" id="export-geojson-btn" class="btn btn-outline" disabled>Export GeoJSON</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Asset / Zone</th>
+              <th>Tier</th>
+              <th>Risk Score</th>
+              <th>Coordinates (WGS84)</th>
+              <th>Recommended Tactical Action</th>
+            </tr>
+          </thead>
+          <tbody id="response-tbody">
+            <tr><td colspan="6" class="empty-cell">Run an assessment or load the synthetic demo to generate response actions.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 9: Critical Facilities & Assessment History -->
+    <section class="card span-4" aria-labelledby="sec-facilities">
+      <h2 id="sec-facilities">6. Critical Facilities &amp; Recent Runs</h2>
+      <ul id="facilities-list" class="clean-list">
+        <li class="muted">No spatial facility telemetry loaded.</li>
+      </ul>
+      <hr />
+      <h3>Recent Assessments</h3>
+      <ul id="history-list" class="clean-list">
+        <li class="muted">Loading history...</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
